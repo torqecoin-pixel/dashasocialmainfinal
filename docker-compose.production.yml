@@ -1,0 +1,42 @@
+# Production Compose for Dashamarg Studio (single-app SQLite WAL architecture).
+# Note: All rendering, scheduling, and publishing run inside the `web` service with
+# persistent storage at /app/storage. Do not scale `web` above 1 replica while using SQLite.
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: deployment/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_PATH: /app/storage/dashamarg.db
+      STORAGE_DIR: /app/storage
+      SWISS_EPH_PATH: /app/storage/ephemeris
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (>=16 chars) in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET (>=16 chars) in .env}
+      SOCIAL_CREDENTIALS_ENCRYPTION_KEY: ${SOCIAL_CREDENTIALS_ENCRYPTION_KEY:?Set SOCIAL_CREDENTIALS_ENCRYPTION_KEY (>=16 chars) in .env}
+      APP_URL: ${APP_URL:?Set APP_URL (public HTTPS URL) in .env}
+      DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-Asia/Kolkata}
+      DEFAULT_LOCATION_ID: ${DEFAULT_LOCATION_ID:-ludhiana-in}
+      TTS_MODE: ${TTS_MODE:-hybrid}
+    volumes:
+      - dashamarg_storage:/app/storage
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ready || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "25m"
+        max-file: "5"
+
+volumes:
+  dashamarg_storage:
