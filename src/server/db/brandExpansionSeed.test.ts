@@ -37,7 +37,19 @@ test('resolveBrandExpansionSlug maps all 6 brands strictly and ignores custom br
 test('seedBrandExpansionPacks seeds designs, hooks, and domain catalogs idempotently and restores all 372 designs', () => {
   const { db, cleanup } = makeFreshTempDb();
   try {
-    // initSchema already auto-creates & seeds Dosh & Upay (Brand 10), Vastu (Brand 11), and Palmistry (Brand 12)
+    // initSchema now automatically bootstraps all 6 brands with categories, base 72 designs, and 300 expansion designs
+    const rfBrand = db.prepare(`SELECT id, category_id FROM brand_groups WHERE group_key = 'brand_rashifal'`).get() as { id: number; category_id: number | null };
+    assert.ok(rfBrand?.id, 'Rashifal brand should be auto-seeded by initSchema');
+    assert.ok(rfBrand?.category_id, 'Rashifal brand should have linked category_id');
+
+    const pnBrand = db.prepare(`SELECT id, category_id FROM brand_groups WHERE group_key = 'brand_panchang'`).get() as { id: number; category_id: number | null };
+    assert.ok(pnBrand?.id, 'Panchang brand should be auto-seeded by initSchema');
+    assert.ok(pnBrand?.category_id, 'Panchang brand should have linked category_id');
+
+    const nmBrand = db.prepare(`SELECT id, category_id FROM brand_groups WHERE group_key = 'brand_numerology'`).get() as { id: number; category_id: number | null };
+    assert.ok(nmBrand?.id, 'Numerology brand should be auto-seeded by initSchema');
+    assert.ok(nmBrand?.category_id, 'Numerology brand should have linked category_id');
+
     const duBrand = db.prepare(`SELECT id, category_id FROM brand_groups WHERE group_key = 'brand_dosh_upay'`).get() as { id: number; category_id: number | null };
     assert.ok(duBrand?.id, 'Dosh & Upay brand should be auto-seeded by initSchema');
     assert.ok(duBrand?.category_id, 'Dosh & Upay brand should have linked category_id');
@@ -62,6 +74,22 @@ test('seedBrandExpansionPacks seeds designs, hooks, and domain catalogs idempote
       (db.prepare(`SELECT COUNT(*) AS c FROM vastu_rules_entries WHERE brand_group_id = ? AND category = ? AND is_active = 1`).get(vsBrand.id, cat) as { c: number }).c;
     const countPalmistryEntries = (pillar: string) =>
       (db.prepare(`SELECT COUNT(*) AS c FROM palmistry_entries WHERE brand_group_id = ? AND pillar = ? AND is_active = 1`).get(pmBrand.id, pillar) as { c: number }).c;
+
+    // Verify all 6 brands receive all 372 active designs (72 base + 300 exclusive)
+    assert.equal(countAllActiveDesigns(rfBrand.id), 372);
+    assert.equal(countDesigns(rfBrand.id, 'rf_%'), 300);
+    assert.equal(countHooks(rfBrand.id, 'hi'), 300);
+    assert.equal(countHooks(rfBrand.id, 'en'), 300);
+
+    assert.equal(countAllActiveDesigns(pnBrand.id), 372);
+    assert.equal(countDesigns(pnBrand.id, 'pn_%'), 300);
+    assert.equal(countHooks(pnBrand.id, 'hi'), 300);
+    assert.equal(countHooks(pnBrand.id, 'en'), 300);
+
+    assert.equal(countAllActiveDesigns(nmBrand.id), 372);
+    assert.equal(countDesigns(nmBrand.id, 'nm_%'), 300);
+    assert.equal(countHooks(nmBrand.id, 'hi'), 300);
+    assert.equal(countHooks(nmBrand.id, 'en'), 300);
 
     assert.equal(countAllActiveDesigns(duBrand.id), 372);
     assert.equal(countDesigns(duBrand.id, 'du_%'), 300);
@@ -95,51 +123,27 @@ test('seedBrandExpansionPacks seeds designs, hooks, and domain catalogs idempote
     assert.equal(countPalmistryEntries('shapes_nails'), 140);
     assert.equal(countPalmistryEntries('dual_combos'), 120);
 
-    const insertBrand = db.prepare(`
-      INSERT INTO brand_groups (group_key, name, content_types_json, language_scope)
-      VALUES (?, ?, ?, 'common')
-    `);
-    const rfId = Number(insertBrand.run('b_rf', 'Rashifal', '["rashifal"]').lastInsertRowid);
-    const pnId = Number(insertBrand.run('b_pn', 'Panchang', '["panchang"]').lastInsertRowid);
-    const nmId = Number(insertBrand.run('b_nm', 'Numerology', '["numerology"]').lastInsertRowid);
-    const customId = Number(insertBrand.run('b_cu', 'Knowledge Studio', '["knowledge"]').lastInsertRowid);
-
-    const first = seedBrandExpansionPacks(db);
-    assert.equal(first.brandsProcessed, 6); // 3 added + existing Dosh & Upay + existing Vastu + existing Palmistry
-    assert.equal(first.designsInserted, 900);
-    assert.equal(first.hooksInserted, 1800);
-    assert.equal(first.entriesInserted, 0);
-
-    // Re-running must be a zero-change no-op
-    const second = seedBrandExpansionPacks(db);
-    assert.equal(second.designsInserted, 0);
-    assert.equal(second.hooksInserted, 0);
-    assert.equal(second.entriesInserted, 0);
-
-    assert.equal(countDesigns(rfId, 'rf_%'), 300);
-    assert.equal(countDesigns(rfId, 'pn_%'), 0);
-    assert.equal(countDesigns(rfId, 'nm_%'), 0);
-    assert.equal(countDesigns(pnId, 'pn_%'), 300);
-    assert.equal(countDesigns(nmId, 'nm_%'), 300);
-    assert.equal(countDesigns(customId, '%'), 0);
-
-    assert.equal(countHooks(rfId, 'hi'), 300);
-    assert.equal(countHooks(rfId, 'en'), 300);
-    assert.equal(countHooks(pnId, 'hi'), 300);
-    assert.equal(countHooks(pnId, 'en'), 300);
-    assert.equal(countHooks(nmId, 'hi'), 300);
-    assert.equal(countHooks(nmId, 'en'), 300);
+    // Re-running seedBrandExpansionPacks on boot is an idempotent zero-insert no-op
+    const rerun = seedBrandExpansionPacks(db);
+    assert.equal(rerun.designsInserted, 0);
+    assert.equal(rerun.hooksInserted, 0);
+    assert.equal(rerun.entriesInserted, 0);
 
     // Simulate clearing all Rashifal designs and restoring via all372 button
-    db.prepare(`DELETE FROM brand_designs WHERE brand_group_id = ?`).run(rfId);
-    const restored = importBrandDesignPack(db, rfId, 'all372');
+    db.prepare(`DELETE FROM brand_designs WHERE brand_group_id = ?`).run(rfBrand.id);
+    const restored = importBrandDesignPack(db, rfBrand.id, 'all372');
     assert.equal(restored.added, 372);
     assert.equal(restored.totalActive, 372);
-    assert.equal(countDesigns(rfId, 'rf_%'), 300);
-    assert.equal(countDesigns(rfId, 'pn_%'), 0);
-    assert.equal(countDesigns(rfId, 'nm_%'), 0);
+    assert.equal(countDesigns(rfBrand.id, 'rf_%'), 300);
+    assert.equal(countDesigns(rfBrand.id, 'pn_%'), 0);
+    assert.equal(countDesigns(rfBrand.id, 'nm_%'), 0);
 
     // Restore expansion300 after clearing custom brand stays isolated at 0
+    const insertCustomBrand = db.prepare(`
+      INSERT INTO brand_groups (group_key, name, content_types_json, language_scope)
+      VALUES ('b_cu', 'Knowledge Studio', '["knowledge"]', 'common')
+    `);
+    const customId = Number(insertCustomBrand.run().lastInsertRowid);
     const customExp = importBrandDesignPack(db, customId, 'expansion300');
     assert.equal(customExp.added, 0);
     assert.equal(customExp.totalActive, 0);

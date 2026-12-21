@@ -73,6 +73,156 @@ function seedBase72Templates(db: Database.Database, brandId: number, brandName: 
   tx();
 }
 
+export function ensureRashifalBrandAndBaseDesigns(db: Database.Database): number {
+  const existingBrand = db
+    .prepare(
+      `SELECT id FROM brand_groups WHERE group_key = 'brand_rashifal' OR LOWER(name) = 'rashifal' OR content_types_json = '["rashifal"]' LIMIT 1`
+    )
+    .get() as { id: number } | undefined;
+
+  let brandId = existingBrand?.id;
+  if (!brandId) {
+    db.prepare(
+      `INSERT OR IGNORE INTO content_categories (slug, name, content_source, description, is_active)
+       VALUES ('rashifal', 'Rashifal', 'rashifal', 'Daily zodiac forecasts, videos, carousels, images, and 3-Rashi hooks.', 1)`
+    ).run();
+    const catRow = db
+      .prepare(`SELECT id FROM content_categories WHERE slug = 'rashifal' LIMIT 1`)
+      .get() as { id: number } | undefined;
+
+    const info = db
+      .prepare(
+        `INSERT INTO brand_groups (
+          group_key, name, language_scope, content_types_json, sign_mode, video_format,
+          voice_provider, include_videos, include_carousels, include_images, is_enabled,
+          notes, category_id, auto_generate_enabled, auto_post_enabled,
+          brand_wordmark, handle_label, website_label, cta_tagline, cta_subscribe_label,
+          cta_subscribe_sub, hashtag_base, rotation_pool, rotation_lord_key,
+          avoid_same_day_repeats, avoid_prev_day_streak
+        ) VALUES (
+          'brand_rashifal', 'Rashifal', 'common', '["rashifal"]', 'triple4', 'vertical',
+          'edge_neural_swara', 1, 1, 1, 1,
+          'Daily 12 Rashi Forecasts & 3-Rashi Reel Broadcasts.', ?, 0, 0,
+          'Rashifal', '@rashifal', 'rashifal.com', 'दैनिक सटीक राशिफल · 12 राशियां', 'FOLLOW',
+          'Daily Rashifal', '#Rashifal', 'all', 'all', 1, 1
+        )`
+      )
+      .run(catRow?.id ?? null);
+    brandId = Number(info.lastInsertRowid);
+  }
+
+  ensureCategoryAndLinkBrand(
+    db,
+    'rashifal',
+    'Rashifal',
+    'Daily zodiac forecasts, videos, carousels, images, and 3-Rashi hooks.',
+    brandId
+  );
+  seedBase72Templates(db, brandId, 'Rashifal');
+
+  return brandId;
+}
+
+export function ensurePanchangBrandAndBaseDesigns(db: Database.Database): number {
+  const existingBrand = db
+    .prepare(
+      `SELECT id FROM brand_groups WHERE group_key = 'brand_panchang' OR LOWER(name) = 'panchang' OR content_types_json = '["panchang"]' LIMIT 1`
+    )
+    .get() as { id: number } | undefined;
+
+  let brandId = existingBrand?.id;
+  if (!brandId) {
+    db.prepare(
+      `INSERT OR IGNORE INTO content_categories (slug, name, content_source, description, is_active)
+       VALUES ('panchang', 'Panchang', 'panchang', 'Daily Vedic Panchang, Tithi, Nakshatra, Rahu Kaal, and sunrise timings.', 1)`
+    ).run();
+    const catRow = db
+      .prepare(`SELECT id FROM content_categories WHERE slug = 'panchang' LIMIT 1`)
+      .get() as { id: number } | undefined;
+
+    const info = db
+      .prepare(
+        `INSERT INTO brand_groups (
+          group_key, name, language_scope, content_types_json, sign_mode, video_format,
+          voice_provider, include_videos, include_carousels, include_images, is_enabled,
+          notes, category_id, auto_generate_enabled, auto_post_enabled,
+          brand_wordmark, handle_label, website_label, cta_tagline, cta_subscribe_label,
+          cta_subscribe_sub, hashtag_base, rotation_pool, rotation_lord_key,
+          avoid_same_day_repeats, avoid_prev_day_streak
+        ) VALUES (
+          'brand_panchang', 'Panchang', 'common', '["panchang"]', 'none', 'vertical',
+          'edge_neural_swara', 1, 1, 1, 1,
+          'City-Exact Daily Vedic Panchang, Tithi, Nakshatra, and Shubh Muhurat.', ?, 0, 0,
+          'Panchang', '@panchang', 'panchang.com', 'दैनिक वैदिक पंचांग · शुभ मुहूर्त', 'FOLLOW',
+          'Daily Panchang', '#Panchang', 'all', 'all', 1, 1
+        )`
+      )
+      .run(catRow?.id ?? null);
+    brandId = Number(info.lastInsertRowid);
+  }
+
+  ensureCategoryAndLinkBrand(
+    db,
+    'panchang',
+    'Panchang',
+    'Daily Vedic Panchang, Tithi, Nakshatra, Rahu Kaal, and sunrise timings.',
+    brandId
+  );
+  seedBase72Templates(db, brandId, 'Panchang');
+
+  return brandId;
+}
+
+export function ensureNumerologyBrandAndBaseDesigns(db: Database.Database): number {
+  const existingBrand = db
+    .prepare(
+      `SELECT id FROM brand_groups WHERE group_key = 'brand_numerology' OR LOWER(name) = 'numerology' OR content_types_json = '["numerology"]' LIMIT 1`
+    )
+    .get() as { id: number } | undefined;
+
+  let brandId = existingBrand?.id;
+  if (!brandId) {
+    db.prepare(
+      `INSERT OR IGNORE INTO content_categories (slug, name, content_source, description, is_active)
+       VALUES ('numerology', 'Numerology', 'numerology', 'Daily Mulank predictions, lucky numbers, colors, and remedies.', 1)`
+    ).run();
+    const catRow = db
+      .prepare(`SELECT id FROM content_categories WHERE slug = 'numerology' LIMIT 1`)
+      .get() as { id: number } | undefined;
+
+    const info = db
+      .prepare(
+        `INSERT INTO brand_groups (
+          group_key, name, language_scope, content_types_json, sign_mode, video_format,
+          voice_provider, include_videos, include_carousels, include_images, is_enabled,
+          notes, category_id, auto_generate_enabled, auto_post_enabled,
+          brand_wordmark, handle_label, website_label, cta_tagline, cta_subscribe_label,
+          cta_subscribe_sub, hashtag_base, rotation_pool, rotation_lord_key,
+          avoid_same_day_repeats, avoid_prev_day_streak
+        ) VALUES (
+          'brand_numerology', 'Numerology', 'common', '["numerology"]', 'none', 'vertical',
+          'edge_neural_swara', 1, 1, 1, 1,
+          'Vedic Numerology Mulank 1 to 9 Daily Guidance & Planetary Harmonies.', ?, 0, 0,
+          'Numerology', '@numerology', 'numerology.com', 'दैनिक अंक ज्योतिष · मूलांक 1-9', 'FOLLOW',
+          'Daily Numerology', '#Numerology', 'all', 'all', 1, 1
+        )`
+      )
+      .run(catRow?.id ?? null);
+    brandId = Number(info.lastInsertRowid);
+  }
+
+  ensureCategoryAndLinkBrand(
+    db,
+    'numerology',
+    'Numerology',
+    'Daily Mulank predictions, lucky numbers, colors, and remedies.',
+    brandId
+  );
+  seedBase72Templates(db, brandId, 'Numerology');
+
+  return brandId;
+}
+
 export function ensureDoshUpayBrandAndBaseDesigns(db: Database.Database): number {
   const existingBrand = db
     .prepare(

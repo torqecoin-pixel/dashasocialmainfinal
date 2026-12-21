@@ -9,7 +9,10 @@ import { isBrandExpansionTemplateId } from '../../shared/brandDesignExpansion';
 import { TEMPLATE_LIST } from '../../shared/videoDesignSystem';
 import {
   ensureDoshUpayBrandAndBaseDesigns,
+  ensureNumerologyBrandAndBaseDesigns,
   ensurePalmistryBrandAndBaseDesigns,
+  ensurePanchangBrandAndBaseDesigns,
+  ensureRashifalBrandAndBaseDesigns,
   ensureVastuBrandAndBaseDesigns,
   seedBrandExpansionPacks,
 } from './brandExpansionSeed';
@@ -1141,9 +1144,12 @@ export function seedInitialData(db: Database.Database): void {
     seedHooksTx();
   }
 
-  // 7. Ensure Brand 10 (Dosh & Upay), Brand 11 (Vastu & Daily Life Rules), and
-  //    Brand 12 (Palmistry & Hand Secrets) exist, then idempotently seed expansion
-  //    design packs, bilingual hooks, and structured domain catalogs.
+  // 7. Ensure all 6 distinct brands (Rashifal, Panchang, Numerology, Dosh & Upay,
+  //    Vastu & Daily Life Rules, Palmistry & Hand Secrets) exist, then idempotently
+  //    seed expansion design packs, bilingual hooks, and structured domain catalogs.
+  ensureRashifalBrandAndBaseDesigns(db);
+  ensurePanchangBrandAndBaseDesigns(db);
+  ensureNumerologyBrandAndBaseDesigns(db);
   ensureDoshUpayBrandAndBaseDesigns(db);
   ensureVastuBrandAndBaseDesigns(db);
   ensurePalmistryBrandAndBaseDesigns(db);

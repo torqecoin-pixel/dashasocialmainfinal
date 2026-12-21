@@ -20,8 +20,6 @@ import vastuBrassDiyaArt from '../assets/images/vastu_art_brass_diya_17977709181
 import vastuEntranceArt from '../assets/images/vastu_art_entrance_1797770916461.jpg';
 import vastuHomeGridArt from '../assets/images/vastu_art_home_grid_1797770916442.jpg';
 import vastuTulsiArt from '../assets/images/vastu_art_tulsi_plant_1797770917986.jpg';
-import palmMasterOpenRightImg from '../assets/images/palm_master_open_right_1797772462172.jpg';
-import palmMasterBackHandImg from '../assets/images/palm_master_back_hand_1797772463439.jpg';
 import cosmicTempleBackdrop from '../assets/images/vedic_broadcast_stage_bg_1797646330862.jpg';
 import lightTempleBackdrop from '../assets/images/vedic_light_temple_stage_bg_1797657954077.jpg';
 import marbleLotusDawnBackdrop from '../assets/images/bg_marble_lotus_dawn_1797683918202.jpg';
@@ -74,6 +72,8 @@ import type { PreviewSlideSpec } from '../types/studio';
 import {
   MASTER_PALM_ASPECT_HEIGHT,
   MASTER_PALM_ASPECT_WIDTH,
+  PALM_MASTER_BACK_PREFIX,
+  PALM_MASTER_OPEN_PREFIX,
 } from '../shared/palmAnatomyMap';
 import {
   buildPalmOverlayElements,
@@ -134,6 +134,18 @@ function resolveExpansionBackdrop(prefix: string, fallback: string): string {
     filePath.includes(`/${prefix}_`)
   );
   return entry ? entry[1] : fallback;
+}
+
+const PALM_MASTER_GLOB = import.meta.glob<string>(
+  '../assets/images/palm_master_*.(jpg|jpeg|png)',
+  { eager: true, import: 'default' }
+);
+
+function resolvePalmMasterImage(prefix: string): string | null {
+  const entry = Object.entries(PALM_MASTER_GLOB).find(([filePath]) =>
+    filePath.includes(`/${prefix}_`)
+  );
+  return entry ? entry[1] : null;
 }
 
 const BACKDROP_SCENE_MAP: Record<BackdropSceneKey, string> = {
@@ -388,7 +400,8 @@ const PalmSpecimenPanel: React.FC<{
   const W = MASTER_PALM_ASPECT_WIDTH;
   const H = MASTER_PALM_ASPECT_HEIGHT;
   const resolved = useMemo(() => buildPalmOverlayElements(spec, W, H, side), [spec, side, W, H]);
-  const masterSrc = resolved.surface === 'back' ? palmMasterBackHandImg : palmMasterOpenRightImg;
+  const prefix = resolved.surface === 'back' ? PALM_MASTER_BACK_PREFIX : PALM_MASTER_OPEN_PREFIX;
+  const masterSrc = resolvePalmMasterImage(prefix);
   const vx = (resolved.crop.x * W).toFixed(1);
   const vy = (resolved.crop.y * H).toFixed(1);
   const vw = (resolved.crop.w * W).toFixed(1);
@@ -407,14 +420,27 @@ const PalmSpecimenPanel: React.FC<{
         preserveAspectRatio="xMidYMid slice"
         className="w-full h-full block"
       >
-        <image
-          href={masterSrc}
-          x="0"
-          y="0"
-          width={W}
-          height={H}
-          transform={side === 'left' ? `translate(${W},0) scale(-1,1)` : undefined}
-        />
+        {masterSrc ? (
+          <image
+            href={masterSrc}
+            x="0"
+            y="0"
+            width={W}
+            height={H}
+            transform={side === 'left' ? `translate(${W},0) scale(-1,1)` : undefined}
+          />
+        ) : (
+          <g transform={side === 'left' ? `translate(${W},0) scale(-1,1)` : undefined}>
+            {/* Elegant warm parchment palm silhouette when photographic backplate is absent */}
+            <path
+              d="M 320 1140 L 600 1140 C 670 1020 715 880 725 720 C 735 580 755 420 750 320 C 755 240 750 180 735 155 C 720 180 700 240 690 330 C 685 350 665 350 660 330 C 650 220 640 140 615 105 C 590 140 580 220 570 310 C 565 330 545 330 540 310 C 530 180 520 90 495 65 C 470 90 460 180 450 320 C 445 345 425 345 420 320 C 410 200 400 130 375 105 C 350 135 335 220 325 370 C 310 440 260 490 230 490 C 195 440 160 380 150 340 C 140 370 155 450 185 530 C 215 620 235 750 260 900 C 280 1020 300 1100 320 1140 Z"
+              fill="#1C140E"
+              stroke="#D4AF37"
+              strokeWidth="2.5"
+              strokeOpacity="0.45"
+            />
+          </g>
+        )}
         <g dangerouslySetInnerHTML={{ __html: resolved.overlayElementsSvg }} />
       </svg>
       {(cornerTag || spec.zoomMode === 'closeup') && (
